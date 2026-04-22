@@ -173,38 +173,36 @@ def main():
     # ==========================================
     elif st.session_state.page == "map":
         st.title("📍 BestParking")
-
-        st.write("Tap below to get your current location:")
+        
+        if 'location_button_clicked' not in st.session_state:
+            st.session_state.location_button_clicked = False
+ 
         loc = streamlit_geolocation()
+ 
+        if loc is not None and 'accuracy' in loc:
+            st.session_state.location_button_clicked = True
 
         radius = st.selectbox("Choose the search radius (meters):", [100, 300, 500, 1000])
 
         # ---------------------------
         # 1. LOCALIZAÇÃO
         # ---------------------------
-        
         DEFAULT_LAT, DEFAULT_LON = 38.749386, -9.157919
         user_lat, user_lon = DEFAULT_LAT, DEFAULT_LON
-        location_source = None  # "gps", "click", or None (= default)
-
-        if loc and loc['latitude'] is not None and loc['longitude'] is not None:
-            user_lat = loc['latitude']
-            user_lon = loc['longitude']
-            location_source = "gps"
-
+        location_source = None
+ 
         if 'clicked_lat' in st.session_state:
             user_lat = st.session_state.clicked_lat
             user_lon = st.session_state.clicked_lon
             location_source = "click"
  
-        location_ready = location_source is not None
+        elif loc and loc.get('latitude') is not None:
+            user_lat = loc['latitude']
+            user_lon = loc['longitude']
+            location_source = "gps"
+            st.session_state.location_button_clicked = True
 
-        if not location_ready:
-            st.warning(
-                "⚠️ Your location could not be detected. "
-                "Showing a default position in Lisbon. "
-                "Please press the location button above, or tap the map to set your position."
-            )
+        location_ready = location_source is not None
 
         # ---------------------------
         # 2. MENSAGENS DE TEXTO 
@@ -225,8 +223,9 @@ def main():
                     st.success(f"💸 Found {len(cheap_polys)} zone(s) nearby for only **€{cheap_price:.2f}/hour**! Check the map.")
                 else:
                     st.info(f"✅ You are already in the cheapest paid zone within a {radius}m radius.")
+    
         else:
-            st.info("👆 Please click the location button above, or tap on the map to find the best spots.")
+            st.info("👆 Use the icon above to find your location, or tap anywhere on the map.")
             
 
         # ----------------------
